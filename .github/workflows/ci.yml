@@ -1,0 +1,81 @@
+# Mínimo para ahorrar minutos: en push y PR solo corre ruff. La verificación completa es local
+# (scripts/ci_local.ps1); los demás jobs se lanzan a mano y en el resto aparecen como omitidos.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint (ruff)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: pip install "ruff>=0.14"
+      - run: ruff check .
+      - run: ruff format --check .
+
+  test:
+    name: Tests y tipos (Windows)
+    needs: lint
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest # la app se usa en Windows
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - run: mypy
+      - run: pytest -rs --cov --cov-report=term-missing --cov-fail-under=85
+
+  arranque:
+    name: Arranque
+    needs: test
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env:
+      AUTOMODE_PUERTO: "8765"
+      AUTOMODE_DIRECTORIO: ${{ github.workspace }}/.automode-ci
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+      # Sin -e: prueba el paquete tal como se instala.
+      - run: pip install .
+      - name: automode levanta y responden /api/health y /
+        shell: pwsh
+        run: |
+          $proceso = Start-Process automode -PassThru -NoNewWindow -RedirectStandardOutput salida.log -RedirectStandardError errores.log
+          $ok = $false
+          try {
+            $base = "http://127.0.0.1:$env:AUTOMODE_PUERTO"
+            curl.exe --noproxy "*" --fail --silent --show-error --retry 30 --retry-delay 1 --retry-all-errors "$base/api/health"
+            if ($LASTEXITCODE -ne 0) { throw "/api/health no respondió" }
+            curl.exe --noproxy "*" --fail --silent --show-error --output NUL "$base/"
+            if ($LASTEXITCODE -ne 0) { throw "/ no respondió" }
+            $ok = $true
+          } finally {
+            taskkill /PID $proceso.Id /T /F | Out-Null
+            if (-not $ok) { Get-Content salida.log, errores.log -ErrorAction SilentlyContinue }
+          }
+          exit 0

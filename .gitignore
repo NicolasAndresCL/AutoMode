@@ -1,0 +1,34 @@
+# Entorno
+env/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Herramientas
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+.nicegui/
+.playwright-mcp/
+
+# Secretos y datos locales
+.env
+
+# Documentación personal (no versionada)
+CLAUDE.md
+AGENTS.md
+memory.md
+aprendizaje.md
+pendientes.md
+
+# SO / editor
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/

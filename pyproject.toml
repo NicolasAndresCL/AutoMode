@@ -1,0 +1,71 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "automode"
+version = "0.1.0"
+description = "Responde solo los permisos yes/no de Claude Code según una configuración YAML."
+readme = "README.md"
+requires-python = ">=3.14"
+authors = [{ name = "Nicolás Andrés Cano Leal" }]
+dependencies = [
+    "fastapi>=0.120",
+    "uvicorn>=0.38",
+    "pydantic>=2.12",
+    "pydantic-settings>=2.11",
+    "httpx>=0.28",
+    "pyyaml>=6.0",
+    "nicegui>=4.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.4",
+    "pytest-cov>=7.0",
+    "pytest-asyncio>=1.0",
+    "ruff>=0.14",
+    "mypy>=1.18",
+    "types-PyYAML",
+]
+
+[project.scripts]
+automode = "automode.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "S", "N"]
+ignore = ["RUF001", "RUF002", "RUF003"]  # texto en español: tildes y comillas son intencionales
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]  # assert y credenciales de prueba
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+mypy_path = "src"
+packages = ["automode"]
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra -p nicegui.testing.user_plugin"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+main_file = ""
+
+[tool.coverage.run]
+source = ["automode"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true

@@ -1,0 +1,18 @@
+# Copiar a ~/.automode/config.yaml, o editar desde el panel.
+activo: true
+# preguntar: no decide nada | reglas: usa la lista | aceptar_todo: acepta todo, sin excepciones
+modo: preguntar
+# Solo en modo reglas, cuando ninguna calza: permitir | negar | preguntar
+accion_por_defecto: preguntar
+# Solo en modo reglas. Gana la primera que calza.
+#   herramienta: comodín sobre el nombre (Bash, Edit, mcp__github__*)
+#   patron: expresión regular sobre el comando, la ruta o la URL (vacío = todo)
+reglas:
+  - nombre: Lectura de git
+    accion: permitir
+    herramienta: Bash
+    patron: '^git (status|diff|log)( [\w./=-]+)*$'
+  - nombre: El push lo hago yo
+    accion: preguntar
+    herramienta: '*'
+    patron: '\bgit\b.*\bpush\b'
